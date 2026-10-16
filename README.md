@@ -135,7 +135,9 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
 
 | File | Purpose |
 |------|---------|
-| `assistant.py` | CLI chat client using the Ollama REST API, with a tool-calling loop |
+| `assistant.py` | Terminal chat client: commands, prompts and printing |
+| `engine.py` | The agent loop (Ollama REST API, tool calls, logging); yields events, never prints |
+| `tests/` | Agent loop tests with a fake Ollama: `python -m unittest discover tests` |
 | `tools.py` | Project tools confined to the workspace; changes and runs need confirmation |
 | `examples/buggy_stats/` | Small project with a planted bug, for trying the agent |
 | `eval.py`, `evals/` | Evaluation harness, custom tasks and cached HumanEval data |
@@ -150,8 +152,8 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
 
 - [x] **Phase 0:** Ollama-based assistant with a custom persona
 - [x] **Phase 1:** Evaluation suite (custom tasks + HumanEval) with a recorded baseline
-- [ ] **Phase 2:** Agentic tools: read, search, edit, run tests and git diff with confirmation done;
-  agent eval that scores bug fixing end to end done
+- [x] **Phase 2:** Agentic tools: read, search, edit, run tests and git diff with confirmation;
+  agent eval that scores bug fixing end to end
 - [x] **Phase 3:** Project memory: `search_code` finds functions by meaning (nomic-embed-text,
   incremental index)
 - [ ] **Phase 4:** VS Code integration
