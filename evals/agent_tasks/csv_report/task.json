@@ -1,0 +1,11 @@
+{
+  "id": "csv_report",
+  "description": "Two files: report totals miss the last row because reader.rows() slices [1:-1].",
+  "fix": [
+    {
+      "file": "reader.py",
+      "old": "    return [line.split(\",\") for line in lines[1:-1]]\n",
+      "new": "    return [line.split(\",\") for line in lines[1:]]\n"
+    }
+  ]
+}

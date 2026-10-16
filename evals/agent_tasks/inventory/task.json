@@ -1,0 +1,11 @@
+{
+  "id": "inventory",
+  "description": "Two files: inventory totals are wrong because pricing.discounted() multiplies by the percent.",
+  "fix": [
+    {
+      "file": "pricing.py",
+      "old": "    return price * percent / 100\n",
+      "new": "    return price * (100 - percent) / 100\n"
+    }
+  ]
+}

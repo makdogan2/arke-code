@@ -1,0 +1,11 @@
+{
+  "id": "chunks",
+  "description": "chunks() stops one chunk early and drops the tail of the list.",
+  "fix": [
+    {
+      "file": "batching.py",
+      "old": "    return [items[i:i + size] for i in range(0, len(items) - size, size)]\n",
+      "new": "    return [items[i:i + size] for i in range(0, len(items), size)]\n"
+    }
+  ]
+}

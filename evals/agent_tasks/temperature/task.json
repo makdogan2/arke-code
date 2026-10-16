@@ -1,0 +1,11 @@
+{
+  "id": "temperature",
+  "description": "Celsius to Fahrenheit multiplies by 5/9 instead of 9/5.",
+  "fix": [
+    {
+      "file": "convert.py",
+      "old": "    return c * 5 / 9 + 32\n",
+      "new": "    return c * 9 / 5 + 32\n"
+    }
+  ]
+}

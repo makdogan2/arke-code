@@ -93,11 +93,14 @@ python eval.py --model qwen3-coder --suite all
 
 ### Agent eval
 
-`agent_eval.py` scores the whole agent loop instead of single answers. Each task in
-`evals/agent_tasks/` is a tiny project with one planted bug and a failing test (median,
-pagination, slugs, a bank account, a bug that lives one file away from its failing test,
-leap years). The agent gets a fresh copy, its normal tools with every action auto-approved
-inside a throwaway folder, and one instruction: fix the bug without touching the tests.
+`agent_eval.py` scores the whole agent loop instead of single answers. Each of the 16 tasks in
+`evals/agent_tasks/` is a tiny project with one planted bug and a failing test: off-by-one
+slices, a shared mutable default, wrong formulas and sort keys, missing zero-padding, state
+that is overwritten instead of updated, and three bugs that live in a different file from the
+code their test calls, so the agent has to follow the imports. The agent gets a fresh copy and
+one instruction (fix the bug without touching the tests) and runs through `engine.py`, the
+same loop as the terminal and VS Code, with every action auto-approved inside a throwaway
+folder, temperature 0 and a fixed seed.
 A task counts as solved only if the visible tests pass, **hidden tests it never saw** also
 pass, and the test files are unchanged, so test-shaped hacks and edited tests score zero.
 

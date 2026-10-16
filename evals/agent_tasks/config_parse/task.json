@@ -1,0 +1,11 @@
+{
+  "id": "config_parse",
+  "description": "split('=') breaks values that contain '='.",
+  "fix": [
+    {
+      "file": "config.py",
+      "old": "        parts = line.split(\"=\")\n",
+      "new": "        parts = line.split(\"=\", 1)\n"
+    }
+  ]
+}

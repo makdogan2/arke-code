@@ -1,0 +1,11 @@
+{
+  "id": "cart",
+  "description": "Adding the same product twice overwrites the quantity instead of adding to it.",
+  "fix": [
+    {
+      "file": "cart.py",
+      "old": "        self.items[product] = quantity\n",
+      "new": "        self.items[product] = self.items.get(product, 0) + quantity\n"
+    }
+  ]
+}

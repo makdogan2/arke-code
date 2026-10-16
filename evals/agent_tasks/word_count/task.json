@@ -1,0 +1,11 @@
+{
+  "id": "word_count",
+  "description": "split(' ') miscounts words separated by newlines, tabs or several spaces, and counts 1 for ''.",
+  "fix": [
+    {
+      "file": "textstats.py",
+      "old": "    return len(text.split(\" \"))\n",
+      "new": "    return len(text.split())\n"
+    }
+  ]
+}

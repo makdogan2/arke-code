@@ -1,0 +1,16 @@
+{
+  "id": "mutable_default",
+  "description": "add_tag(tag, tags=[]) shares one list between calls.",
+  "fix": [
+    {
+      "file": "tags.py",
+      "old": "def add_tag(tag, tags=[]):\n",
+      "new": "def add_tag(tag, tags=None):\n"
+    },
+    {
+      "file": "tags.py",
+      "old": "    tag = tag.strip().lower()\n",
+      "new": "    if tags is None:\n        tags = []\n    tag = tag.strip().lower()\n"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "time_format",
+  "description": "Seconds are not zero-padded: 65 seconds shows as 1:5 instead of 1:05.",
+  "fix": [
+    {
+      "file": "timefmt.py",
+      "old": "    return f\"{m}:{s}\"\n",
+      "new": "    return f\"{m}:{s:02d}\"\n"
+    }
+  ]
+}

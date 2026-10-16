@@ -1,0 +1,11 @@
+{
+  "id": "sort_people",
+  "description": "by_age sorts by (name, age) instead of (age, name).",
+  "fix": [
+    {
+      "file": "people.py",
+      "old": "    return sorted(people, key=lambda p: (p.name, p.age))\n",
+      "new": "    return sorted(people, key=lambda p: (p.age, p.name))\n"
+    }
+  ]
+}
