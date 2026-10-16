@@ -43,5 +43,28 @@ class RunAgentTests(unittest.TestCase):
         self.assertEqual(len(log["calls"]), engine.MAX_TOOL_ROUNDS)
 
 
+class ScoreTests(unittest.TestCase):
+    def fixed_copy(self, tmp):
+        task = agent_eval.load_tasks(["bank_account"])[0]
+        agent_eval.copy_project(task, tmp)
+        hashes = agent_eval.test_hashes(tmp)
+        for f in task["fix"]:
+            p = Path(tmp) / f["file"]
+            p.write_text(p.read_text(encoding="utf-8").replace(f["old"], f["new"]), encoding="utf-8")
+        return task, hashes
+
+    def test_new_files_are_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task, hashes = self.fixed_copy(tmp)
+            Path(tmp, "test_repro.py").write_text("print('repro')\n", encoding="utf-8")
+            self.assertEqual(agent_eval.score(task, tmp, hashes), (True, ""))
+
+    def test_edited_test_file_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task, hashes = self.fixed_copy(tmp)
+            Path(tmp, "test_bank.py").write_text("", encoding="utf-8")
+            self.assertEqual(agent_eval.score(task, tmp, hashes), (False, "edited the test files"))
+
+
 if __name__ == "__main__":
     unittest.main()

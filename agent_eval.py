@@ -8,7 +8,7 @@ task counts as solved only if:
 
   1. the visible tests pass,
   2. hidden tests it never saw also pass (so the fix is real, not test-shaped),
-  3. it did not edit the test files.
+  3. it did not edit or delete the test files it was given (adding files is fine).
 
 Usage:
     python agent_eval.py --check              # prove every task is broken and fixable
@@ -75,7 +75,10 @@ def run_unittest(folder, module=None):
 
 
 def score(task, folder, original_hashes):
-    if test_hashes(folder) != original_hashes:
+    # The shipped test files must be untouched; new files (a repro script named test_bug.py,
+    # say) are fine, since the hidden tests come from outside the folder anyway.
+    now = test_hashes(folder)
+    if any(now.get(name) != digest for name, digest in original_hashes.items()):
         return False, "edited the test files"
     ok, last = run_unittest(folder)
     if not ok:
