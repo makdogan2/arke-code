@@ -109,9 +109,11 @@ class Workspace:
         if not self.confirm(summary, "$ " + " ".join(cmd)):
             return "The user declined to run this."
         try:
+            # UTF-8 both ways, or Windows decodes the output with its ANSI code page ("Ã‡" for "Ç")
             proc = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True,
-                                  timeout=RUN_TIMEOUT,
-                                  env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+                                  encoding="utf-8", errors="replace", timeout=RUN_TIMEOUT,
+                                  env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1",
+                                       "PYTHONIOENCODING": "utf-8"})
         except subprocess.TimeoutExpired:
             return f"Timed out after {RUN_TIMEOUT}s."
         out = (proc.stdout + ("\n" + proc.stderr if proc.stderr else "")).strip()
@@ -186,7 +188,8 @@ class Workspace:
     def git_diff(self, path=""):
         cmd = ["git", "diff", "--stat", "-p"] + ([str(self.resolve(path))] if path else [])
         try:
-            proc = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, timeout=20)
+            proc = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=20)
         except (FileNotFoundError, subprocess.TimeoutExpired) as e:
             raise ToolError(f"git diff failed: {e}") from None
         if proc.returncode != 0:
