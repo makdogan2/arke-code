@@ -1,0 +1,16 @@
+{
+  "id": "two_bugs",
+  "description": "Two bugs in one file: average() uses // and letter() uses > so boundaries fall a grade.",
+  "fix": [
+    {
+      "file": "grades.py",
+      "old": "    return sum(scores) // len(scores)\n",
+      "new": "    return sum(scores) / len(scores)\n"
+    },
+    {
+      "file": "grades.py",
+      "old": "        if score > limit:\n",
+      "new": "        if score >= limit:\n"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "todo_app",
+  "description": "Eight files; tasks due today are reported overdue because dates.is_overdue uses <=.",
+  "fix": [
+    {
+      "file": "dates.py",
+      "old": "    return due is not None and due <= today\n",
+      "new": "    return due is not None and due < today\n"
+    }
+  ]
+}

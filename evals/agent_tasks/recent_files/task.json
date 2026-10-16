@@ -1,0 +1,11 @@
+{
+  "id": "recent_files",
+  "description": "RecentFiles.open compares raw paths instead of norm(path), so Windows spellings duplicate.",
+  "fix": [
+    {
+      "file": "recent.py",
+      "old": "            if existing == path:\n",
+      "new": "            if norm(existing) == norm(path):\n"
+    }
+  ]
+}

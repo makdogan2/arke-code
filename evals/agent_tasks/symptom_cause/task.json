@@ -1,0 +1,11 @@
+{
+  "id": "symptom_cause",
+  "description": "ZeroDivisionError in report.mean, but the cause is readings.py reading the name column.",
+  "fix": [
+    {
+      "file": "readings.py",
+      "old": "            values.append(float(parts[0]))\n",
+      "new": "            values.append(float(parts[1]))\n"
+    }
+  ]
+}

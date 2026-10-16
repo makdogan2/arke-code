@@ -1,0 +1,11 @@
+{
+  "id": "memo_kwargs",
+  "description": "memoize() keys the cache by positional args only, so keyword arguments are ignored.",
+  "fix": [
+    {
+      "file": "cache.py",
+      "old": "        key = args\n",
+      "new": "        key = (args, tuple(sorted(kwargs.items())))\n"
+    }
+  ]
+}

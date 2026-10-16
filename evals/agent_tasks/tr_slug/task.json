@@ -1,0 +1,13 @@
+{
+  "id": "tr_slug",
+  "description": "No failing test: uppercase Turkish letters are dropped because lower() runs after translate().",
+  "instruction": "A user reports a bug: slugify('Çay Saati') returns 'ay-saati' instead of 'cay-saati', and slugify('ŞEKER') returns 'eker' instead of 'seker'. The existing tests pass. Find the cause and fix it. Do not modify or add test files. When you are done, say briefly what you changed.",
+  "visible_tests_pass": true,
+  "fix": [
+    {
+      "file": "slug.py",
+      "old": "    text = title.translate(TURKISH).lower()\n",
+      "new": "    text = title.lower().translate(TURKISH)\n"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "login_chain",
+  "description": "Three files deep: api -> accounts -> validators.normalize_email, which forgets to lowercase.",
+  "fix": [
+    {
+      "file": "validators.py",
+      "old": "    return email\n",
+      "new": "    return email.lower()\n"
+    }
+  ]
+}
