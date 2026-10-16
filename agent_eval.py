@@ -40,6 +40,8 @@ OLLAMA_URL = "http://localhost:11434"
 TASK_TIMEOUT = 600  # seconds of wall clock per task
 INSTRUCTION = ("The tests in this project are failing. Find the bug and fix it. "
                "Do not modify the test files. When you are done, say briefly what you changed.")
+# A task.json may set its own "instruction" (e.g. a user's bug report when no test fails yet)
+# and "visible_tests_pass": true when only the hidden tests catch the bug.
 
 
 # ---------------------------------------------------------------------- tasks
@@ -87,13 +89,13 @@ def score(task, folder, original_hashes):
 
 # ---------------------------------------------------------------------- agent
 
-def run_agent(model, folder, num_ctx):
+def run_agent(model, folder, num_ctx, instruction=INSTRUCTION):
     """Run the real agent loop (engine.py) with every action approved. Returns a log dict."""
     ws = Workspace(folder, confirm=lambda summary, preview: True)
     agent = Agent(ws, logging_on=False, model=model, num_ctx=num_ctx, seed=42, timeout=TASK_TIMEOUT)
     calls, started, stopped = [], time.time(), "no answer"
     try:
-        for event in agent.ask(INSTRUCTION, 4096, 0):
+        for event in agent.ask(instruction, 4096, 0):
             if event["type"] == "tool":
                 calls.append(event["name"])
             elif event["type"] == "done":
@@ -111,23 +113,36 @@ def run_agent(model, folder, num_ctx):
 # ----------------------------------------------------------------------- runs
 
 def check():
-    """Every task must fail as shipped and pass (visible + hidden) with its reference fix."""
+    """Every task must be broken as shipped (its visible tests fail, unless the task says they
+    pass and only the hidden tests catch the bug; the hidden tests always fail) and must pass
+    visible and hidden tests with its reference fix."""
     bad = 0
-    for task in load_tasks():
+    tasks = load_tasks()
+    for task in tasks:
+        problems = []
         with tempfile.TemporaryDirectory() as tmp:
             copy_project(task, tmp)
-            broken, _ = run_unittest(tmp)
+            visible_ok, _ = run_unittest(tmp)
+            if visible_ok != task.get("visible_tests_pass", False):
+                problems.append("visible tests pass before the fix!" if visible_ok
+                                else "visible tests should pass before the fix")
+            hidden = Path(tmp) / "hidden_test.py"
+            shutil.copy(task["dir"] / "hidden_test.py", hidden)
+            hidden_ok, _ = run_unittest(tmp, "hidden_test")
+            hidden.unlink()
+            if hidden_ok:
+                problems.append("hidden tests pass before the fix!")
             for f in task["fix"]:
                 p = Path(tmp) / f["file"]
                 text = p.read_text(encoding="utf-8")
                 assert text.count(f["old"]) == 1, f"{task['id']}: fix does not apply"
                 p.write_text(text.replace(f["old"], f["new"]), encoding="utf-8")
             fixed, why = score(task, tmp, test_hashes(task["dir"] / "project"))
-        ok = (not broken) and fixed
-        bad += not ok
-        print(f"  {'ok  ' if ok else 'FAIL'} {task['id']:<14} "
-              f"{'' if not broken else 'tests pass before the fix! '}{why}")
-    print(f"\n{len(load_tasks()) - bad}/{len(load_tasks())} tasks are sound.")
+            if not fixed:
+                problems.append(why)
+        bad += bool(problems)
+        print(f"  {'FAIL' if problems else 'ok  '} {task['id']:<16} {'; '.join(problems)}")
+    print(f"\n{len(tasks) - bad}/{len(tasks)} tasks are sound.")
     return bad == 0
 
 
@@ -140,13 +155,13 @@ def evaluate(model, only, num_ctx, tag):
         with tempfile.TemporaryDirectory() as tmp:
             copy_project(task, tmp)
             hashes = test_hashes(tmp)
-            log = run_agent(model, tmp, num_ctx)
+            log = run_agent(model, tmp, num_ctx, task.get("instruction", INSTRUCTION))
             ok, why = score(task, tmp, hashes)
         secs = time.time() - t0
         records.append({"id": task["id"], "solved": ok, "detail": why, "seconds": round(secs, 1),
                         "tool_calls": len(log["calls"]), "tools": log["calls"],
                         "stopped": log["stopped"], "messages": log["messages"]})
-        print(f"[{n}/{len(tasks)}] {'PASS' if ok else 'FAIL'} {task['id']:<14} {secs:5.1f}s  "
+        print(f"[{n}/{len(tasks)}] {'PASS' if ok else 'FAIL'} {task['id']:<16} {secs:5.1f}s  "
               f"{len(log['calls']):>2} tool calls  {why}")
 
     solved = sum(r["solved"] for r in records)
