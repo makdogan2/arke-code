@@ -18,11 +18,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".mypy_cache", ".pytest_cache"}
+SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".mypy_cache", ".pytest_cache",
+             ".arke_index.json"}
 PROTECTED = {".git", ".venv", "venv"}  # never written to
 MAX_ENTRIES = 200
-MAX_LINES = 400
-MAX_CHARS = 30_000
+MAX_LINES = 200
+MAX_CHARS = 12_000
 MAX_OUTPUT = 8_000
 MAX_MATCHES = 100
 RUN_TIMEOUT = 60

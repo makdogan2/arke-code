@@ -7,6 +7,7 @@ from pathlib import Path
 import requests
 
 from tools import TOOL_SPECS, Workspace
+from context import with_project_context
 
 # === CONFIG ===
 OLLAMA_URL = "http://localhost:11434"
@@ -54,10 +55,10 @@ def stream_reply(max_tokens, temperature):
     """One model call. Streams text to the screen, returns (text, tool_calls)."""
     payload = {
         "model": MODEL_NAME,
-        "messages": trimmed_history(),
+        "messages": with_project_context(trimmed_history(), workspace.root),
         "tools": TOOL_SPECS,
         "stream": True,
-        "options": {"temperature": temperature, "num_predict": max_tokens},
+        "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": 16384},
     }
     text, tool_calls = "", []
     with requests.post(f"{OLLAMA_URL}/api/chat", json=payload, stream=True) as r:
@@ -103,7 +104,7 @@ def log_exchange(temperature):
     last_log_id = f"{datetime.now():%Y%m%d-%H%M%S}-{len(conversation_history)}"
     write_log({"id": last_log_id, "time": datetime.now().isoformat(timespec="seconds"),
                "model": MODEL_NAME, "temperature": temperature,
-               "project": str(workspace.root), "messages": trimmed_history()})
+               "project": str(workspace.root), "messages": with_project_context(trimmed_history(), workspace.root)})
 
 
 def rate_last(rating, note=""):
