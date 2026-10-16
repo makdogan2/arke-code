@@ -120,6 +120,15 @@ ollama pull nomic-embed-text
 python rag.py search "where are file paths checked so the model cannot leave the project folder"
 ```
 
+## VS Code (Phase 4, in progress)
+
+`vscode-arke/` is a VS Code extension with a chat view in the side bar. Edits open their diff
+beside the chat and wait for *Allow*, selected code can be explained or fixed from the
+right-click menu, and 👍 / 👎 under each answer rate it for the training data. It talks to
+`arke_server.py`, which runs the same agent loop as the terminal (`engine.py`) and exchanges
+one JSON message per line on stdin/stdout. Install steps are in
+[vscode-arke/README.md](vscode-arke/README.md).
+
 ## Training data (Phase 5, in progress)
 
 Arke Code collects its own fine-tuning data instead of borrowing a generic dataset:
@@ -137,6 +146,8 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
 |------|---------|
 | `assistant.py` | Terminal chat client: commands, prompts and printing |
 | `engine.py` | The agent loop (Ollama REST API, tool calls, logging); yields events, never prints |
+| `arke_server.py` | The agent for editors: JSON lines on stdin/stdout, confirmations sent to the editor |
+| `vscode-arke/` | VS Code extension: chat view, diff before every edit, rating buttons |
 | `tests/` | Agent loop tests with a fake Ollama: `python -m unittest discover tests` |
 | `tools.py` | Project tools confined to the workspace; changes and runs need confirmation |
 | `examples/buggy_stats/` | Small project with a planted bug, for trying the agent |
@@ -156,7 +167,8 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
   agent eval that scores bug fixing end to end
 - [x] **Phase 3:** Project memory: `search_code` finds functions by meaning (nomic-embed-text,
   incremental index)
-- [ ] **Phase 4:** VS Code integration
+- [ ] **Phase 4:** VS Code integration: extension with chat view, confirmed edits, selection
+  commands and rating buttons done; trial in daily use pending
 - [ ] **Phase 5:** Continuous, eval-gated fine-tuning (QLoRA, GGUF export, back into Ollama)
 
 ## History

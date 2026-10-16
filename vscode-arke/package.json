@@ -1,0 +1,61 @@
+{
+  "name": "arke-code",
+  "displayName": "Arke Code",
+  "description": "Local coding assistant on Ollama: chat, project tools, confirmed edits.",
+  "version": "0.1.0",
+  "publisher": "arke",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Programming Languages", "Other"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {"id": "arke", "title": "Arke Code", "icon": "media/arke.svg"}
+      ]
+    },
+    "views": {
+      "arke": [
+        {"type": "webview", "id": "arke.chat", "name": "Chat"}
+      ]
+    },
+    "commands": [
+      {"command": "arke.openChat", "title": "Arke: Open Chat"},
+      {"command": "arke.explainSelection", "title": "Arke: Explain Selection"},
+      {"command": "arke.fixSelection", "title": "Arke: Fix This"},
+      {"command": "arke.clear", "title": "Arke: Clear Conversation"},
+      {"command": "arke.restart", "title": "Arke: Restart Server"}
+    ],
+    "menus": {
+      "editor/context": [
+        {"command": "arke.explainSelection", "when": "editorHasSelection", "group": "arke@1"},
+        {"command": "arke.fixSelection", "when": "editorHasSelection", "group": "arke@2"}
+      ]
+    },
+    "configuration": {
+      "title": "Arke Code",
+      "properties": {
+        "arke.serverPath": {
+          "type": "string",
+          "default": "",
+          "description": "Full path to arke_server.py. Empty: use arke_server.py in the open folder if there is one."
+        },
+        "arke.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Python to run the server with. Empty: .venv next to arke_server.py, else 'python'."
+        },
+        "arke.maxTokens": {"type": "number", "default": 2048, "description": "Longest answer, in tokens."},
+        "arke.temperature": {"type": "number", "default": 0.5, "minimum": 0.1, "maximum": 2},
+        "arke.log": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save conversations to logs/ so rated answers can become training data."
+        }
+      }
+    }
+  }
+}
