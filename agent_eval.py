@@ -1,8 +1,9 @@
 """Score Arke Code as an agent: can it fix a real bug on its own?
 
 Each task in evals/agent_tasks/<id>/ is a tiny project with one planted bug and a
-failing test. The agent gets a fresh copy, the same tools as assistant.py (every
-action auto-approved, inside a throwaway folder) and one instruction. Afterwards the
+failing test. The agent gets a fresh copy and one instruction, and runs through the same loop
+as the terminal and VS Code (engine.py: project note, history trimming, round
+limit), with every action auto-approved inside the throwaway folder. Afterwards the
 task counts as solved only if:
 
   1. the visible tests pass,
@@ -29,13 +30,13 @@ from pathlib import Path
 
 import requests
 
-from tools import TOOL_SPECS, Workspace
+from engine import Agent, OllamaError
+from tools import Workspace
 
 ROOT = Path(__file__).parent
 TASKS_DIR = ROOT / "evals" / "agent_tasks"
 RESULTS = ROOT / "results"
 OLLAMA_URL = "http://localhost:11434"
-MAX_ROUNDS = 15
 TASK_TIMEOUT = 600  # seconds of wall clock per task
 INSTRUCTION = ("The tests in this project are failing. Find the bug and fix it. "
                "Do not modify the test files. When you are done, say briefly what you changed.")
@@ -87,37 +88,24 @@ def score(task, folder, original_hashes):
 # ---------------------------------------------------------------------- agent
 
 def run_agent(model, folder, num_ctx):
-    """The assistant.py tool loop, without printing or asking. Returns a log dict."""
+    """Run the real agent loop (engine.py) with every action approved. Returns a log dict."""
     ws = Workspace(folder, confirm=lambda summary, preview: True)
-    messages = [{"role": "user", "content": INSTRUCTION}]
-    calls, started = [], time.time()
-    for _ in range(MAX_ROUNDS):
-        if time.time() - started > TASK_TIMEOUT:
-            return {"stopped": "timeout", "calls": calls, "messages": messages}
-        r = requests.post(f"{OLLAMA_URL}/api/chat", timeout=TASK_TIMEOUT, json={
-            "model": model, "messages": messages, "tools": TOOL_SPECS, "stream": False,
-            "options": {"temperature": 0, "seed": 42, "num_ctx": num_ctx, "num_predict": 4096}})
-        r.raise_for_status()
-        msg = r.json()["message"]
-        tool_calls = msg.get("tool_calls") or []
-        entry = {"role": "assistant", "content": msg.get("content", "")}
-        if tool_calls:
-            entry["tool_calls"] = tool_calls
-        messages.append(entry)
-        if not tool_calls:
-            return {"stopped": "answered", "calls": calls, "messages": messages}
-        for call in tool_calls:
-            name = call["function"]["name"]
-            args = call["function"].get("arguments") or {}
-            if isinstance(args, str):
-                try:
-                    args = json.loads(args or "{}")
-                except json.JSONDecodeError:
-                    args = {}
-            result = ws.call(name, args)
-            calls.append(name)
-            messages.append({"role": "tool", "tool_name": name, "content": result})
-    return {"stopped": "too many rounds", "calls": calls, "messages": messages}
+    agent = Agent(ws, logging_on=False, model=model, num_ctx=num_ctx, seed=42, timeout=TASK_TIMEOUT)
+    calls, started, stopped = [], time.time(), "no answer"
+    try:
+        for event in agent.ask(INSTRUCTION, 4096, 0):
+            if event["type"] == "tool":
+                calls.append(event["name"])
+            elif event["type"] == "done":
+                stopped = "answered"
+            elif event["type"] == "stopped":
+                stopped = "too many rounds"
+            if time.time() - started > TASK_TIMEOUT:
+                stopped = "timeout"
+                break
+    except (OllamaError, requests.exceptions.RequestException) as e:
+        stopped = f"error: {e}"
+    return {"stopped": stopped, "calls": calls, "messages": agent.full_messages()}
 
 
 # ----------------------------------------------------------------------- runs

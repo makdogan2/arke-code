@@ -36,10 +36,18 @@ class OllamaError(Exception):
 
 
 class Agent:
-    def __init__(self, workspace, logging_on=True, log_dir=LOG_DIR):
+    """One conversation. The defaults are what the terminal and VS Code use; agent_eval.py
+    passes its own model, seed and timeout so it scores this exact loop."""
+
+    def __init__(self, workspace, logging_on=True, log_dir=LOG_DIR, model=MODEL_NAME,
+                 num_ctx=NUM_CTX, seed=None, timeout=None):
         self.workspace = workspace
         self.logging_on = logging_on
         self.log_dir = Path(log_dir)
+        self.model = model
+        self.num_ctx = num_ctx
+        self.seed = seed
+        self.timeout = timeout  # seconds to wait for Ollama between streamed lines
         self.history = []
         self.last_log_id = None
 
@@ -53,7 +61,12 @@ class Agent:
         return msgs
 
     def model_messages(self):
+        """What the model sees: the trimmed history with the project note in front."""
         return with_project_context(self.trimmed_history(), self.workspace.root)
+
+    def full_messages(self):
+        """The whole conversation with the project note, for eval records."""
+        return with_project_context(self.history, self.workspace.root)
 
     def clear(self):
         self.history.clear()
@@ -98,14 +111,17 @@ class Agent:
 
     def _stream(self, max_tokens, temperature):
         """One model call. Yields (text_chunk, tool_calls) as Ollama streams them."""
+        options = {"temperature": temperature, "num_predict": max_tokens, "num_ctx": self.num_ctx}
+        if self.seed is not None:
+            options["seed"] = self.seed
         payload = {
-            "model": MODEL_NAME,
+            "model": self.model,
             "messages": self.model_messages(),
             "tools": TOOL_SPECS,
             "stream": True,
-            "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": NUM_CTX},
+            "options": options,
         }
-        with requests.post(f"{OLLAMA_URL}/api/chat", json=payload, stream=True) as r:
+        with requests.post(f"{OLLAMA_URL}/api/chat", json=payload, stream=True, timeout=self.timeout) as r:
             if r.status_code != 200:
                 # Ollama explains what went wrong in the body, e.g. "model requires more system memory"
                 try:
@@ -135,7 +151,7 @@ class Agent:
         """Save the conversation as the model saw it, ending with this turn's answer."""
         self.last_log_id = f"{datetime.now():%Y%m%d-%H%M%S}-{len(self.history)}"
         self.write_log({"id": self.last_log_id, "time": datetime.now().isoformat(timespec="seconds"),
-                        "model": MODEL_NAME, "temperature": temperature,
+                        "model": self.model, "temperature": temperature,
                         "project": str(self.workspace.root), "messages": self.model_messages()})
 
     def rate(self, rating, note=""):
