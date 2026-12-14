@@ -1,0 +1,11 @@
+{
+  "id": "shipping_cost",
+  "description": "The weight limits use < where the rule says 'up to and including', so a parcel of exactly 1000 g or 5000 g lands in the dearer tier.",
+  "fix": [
+    {
+      "file": "shipping.py",
+      "old": "    if weight < 1000:\n        return 500\n    if weight < 5000:\n",
+      "new": "    if weight <= 1000:\n        return 500\n    if weight <= 5000:\n"
+    }
+  ]
+}

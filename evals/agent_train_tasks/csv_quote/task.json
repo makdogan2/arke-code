@@ -1,0 +1,11 @@
+{
+  "id": "csv_quote",
+  "description": "quote_field() wraps fields with a comma in quotes but ignores quotes and line breaks, and never doubles a quote inside the field.",
+  "fix": [
+    {
+      "file": "csv_utils.py",
+      "old": "    if \",\" in text:\n        return '\"' + text + '\"'\n",
+      "new": "    if any(ch in text for ch in ',\"\\n'):\n        return '\"' + text.replace('\"', '\"\"') + '\"'\n"
+    }
+  ]
+}

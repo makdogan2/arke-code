@@ -1,0 +1,11 @@
+{
+  "id": "order_total",
+  "description": "total_value() returns from inside its loop, so only the first order that is not cancelled is counted.",
+  "fix": [
+    {
+      "file": "orders.py",
+      "old": "        total += order_value(order)\n        return total\n",
+      "new": "        total += order_value(order)\n"
+    }
+  ]
+}

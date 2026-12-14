@@ -1,0 +1,11 @@
+{
+  "id": "rgb_hex",
+  "description": "to_hex() writes each colour part without zero padding, so (255, 0, 10) becomes '#ff0a' instead of '#ff000a'.",
+  "fix": [
+    {
+      "file": "colors.py",
+      "old": "    return \"#\" + format(r, \"x\") + format(g, \"x\") + format(b, \"x\")\n",
+      "new": "    return \"#\" + format(r, \"02x\") + format(g, \"02x\") + format(b, \"02x\")\n"
+    }
+  ]
+}

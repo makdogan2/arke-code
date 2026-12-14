@@ -1,0 +1,11 @@
+{
+  "id": "leaderboard",
+  "description": "The failing test is in leaderboard.py's tests, but the bug lives in ranking.py: sort_players() puts the lowest score first.",
+  "fix": [
+    {
+      "file": "ranking.py",
+      "old": "    return sorted(scores, key=lambda name: (scores[name], name))\n",
+      "new": "    return sorted(scores, key=lambda name: (-scores[name], name))\n"
+    }
+  ]
+}

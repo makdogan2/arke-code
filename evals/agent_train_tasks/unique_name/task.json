@@ -1,0 +1,11 @@
+{
+  "id": "unique_name",
+  "description": "unique_name() puts the counter after the extension ('report.txt (1)') instead of in front of it ('report (1).txt').",
+  "fix": [
+    {
+      "file": "files.py",
+      "old": "    while f\"{name} ({counter})\" in existing:\n        counter += 1\n    return f\"{name} ({counter})\"\n",
+      "new": "    while f\"{stem} ({counter}){extension}\" in existing:\n        counter += 1\n    return f\"{stem} ({counter}){extension}\"\n"
+    }
+  ]
+}

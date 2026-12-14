@@ -1,0 +1,11 @@
+{
+  "id": "word_wrap",
+  "description": "wrap() forgets the space when it checks whether the next word still fits, so lines can be one character too long.",
+  "fix": [
+    {
+      "file": "wrap.py",
+      "old": "        elif len(line) + len(word) <= width:\n",
+      "new": "        elif len(line) + 1 + len(word) <= width:\n"
+    }
+  ]
+}

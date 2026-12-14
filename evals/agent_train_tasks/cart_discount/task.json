@@ -1,0 +1,11 @@
+{
+  "id": "cart_discount",
+  "description": "The failing test is in cart.py's tests, but the bug lives in pricing.py: apply_discount() subtracts the percent as if it were cents.",
+  "fix": [
+    {
+      "file": "pricing.py",
+      "old": "    return price - percent\n",
+      "new": "    return round(price * (100 - percent) / 100)\n"
+    }
+  ]
+}
