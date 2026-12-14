@@ -131,6 +131,27 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
   TRL, with the Modelfile's system prompt in front. Only the rated turn of a chat is kept, so
   unrated answers earlier in the same conversation are not learned from.
 
+### Training rounds
+
+```
+python train_round.py --base unsloth/Qwen2.5-Coder-14B-Instruct --dry-run   # check, train nothing
+python train_round.py --base unsloth/Qwen2.5-Coder-14B-Instruct             # train the next round
+python round_history.py                                                     # rounds and their scores
+python -m unittest test_rounds                                              # no GPU needed
+```
+
+- `train_round.py` trains one QLoRA adapter on `data/sft.jsonl` with
+  [Unsloth](https://github.com/unslothai/unsloth) and writes `rounds/round-NNN/adapter/`
+  (gitignored) and `rounds/round-NNN/round.json`: base model, a fingerprint of the data, the
+  settings and the final training loss. Only the assistant's turns are learned from. An example
+  longer than `--max-seq-len` stops the run instead of being cut short. `--base` has no default:
+  where to train (a 30B model in the cloud or a 14B model locally) is still open.
+- `round_history.py` puts every round next to its `eval.py` and `agent_eval.py` scores, with the
+  untrained model in the first row. It only shows the numbers; it does not decide what is kept.
+- **Not done yet:** the training step has not run on a GPU (its tests use stand-ins for the
+  libraries), and turning an adapter into an Ollama model (GGUF export, `ollama create`) is not
+  automated. Round N is scored under the model name `arke-code-rNNN`.
+
 ## Project structure
 
 | File | Purpose |
@@ -141,6 +162,9 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
 | `eval.py`, `evals/` | Evaluation harness, custom tasks and cached HumanEval data |
 | `agent_eval.py`, `evals/agent_tasks/` | End-to-end bug-fixing eval with hidden tests |
 | `make_dataset.py` | Builds fine-tuning data from solved agent runs and `/good` chats |
+| `train_round.py` | One training round: QLoRA adapter and a round record in `rounds/` |
+| `round_history.py` | Table of training rounds next to their eval scores |
+| `test_rounds.py` | Tests for the two round scripts (no GPU, no Ollama) |
 | `rag.py`, `embed_demo.py` | Code search by meaning: chunking by function, embeddings, cosine similarity |
 | `Modelfile` | Base model, system prompt and parameters |
 | `training_data.py`, `training_data.json` | Small hand-written dataset from early experiments |

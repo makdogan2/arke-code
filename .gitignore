@@ -230,6 +230,10 @@ combined_training_data.json
 # Eval: keep the score history, not every raw run
 results/*.json
 
+# Training rounds: keep each round's record (round.json), not its weights
+rounds/*/adapter/
+rounds/*/trainer/
+
 # Personal data: conversation logs and generated training sets stay local
 logs/
 data/
