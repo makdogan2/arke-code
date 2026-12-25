@@ -111,8 +111,8 @@ python agent_eval.py --train   # run the practice tasks to collect training data
 ```
 
 There are two sets of tasks and they never mix. The 23 tasks in `evals/agent_tasks/` are the
-score: nothing is trained on them. The 12 tasks in `evals/agent_train_tasks/` (unit conversion,
-a cart discount, CSV quoting, shipping tiers, word wrap, password rules, hex colours, splitting
+score: nothing is trained on them. The 11 tasks in `evals/agent_train_tasks/` (a cart discount,
+CSV quoting, shipping tiers, word wrap, password rules, hex colours, splitting
 a bill, undo, a leaderboard, order totals, file names) are practice: `make_dataset.py` turns
 solved runs of these, and only these, into training data. Without the split a fine-tuned model
 would be graded on bug fixes it had been trained on. The practice tasks also stay clear of the
@@ -188,7 +188,7 @@ python -m unittest test_rounds                                              # no
 | `examples/buggy_stats/` | Small project with a planted bug, for trying the agent |
 | `eval.py`, `evals/` | Evaluation harness, custom tasks and cached HumanEval data |
 | `agent_eval.py`, `evals/agent_tasks/` | End-to-end bug-fixing eval with hidden tests |
-| `evals/agent_train_tasks/` | 12 practice bug-fixing tasks, the only agent runs that become training data |
+| `evals/agent_train_tasks/` | 11 practice bug-fixing tasks, the only agent runs that become training data |
 | `make_dataset.py` | Builds fine-tuning data from solved agent runs and `/good` chats |
 | `train_round.py` | One training round: QLoRA adapter and a round record in `rounds/` |
 | `round_history.py` | Table of training rounds next to their eval scores |
