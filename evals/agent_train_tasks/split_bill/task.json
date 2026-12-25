@@ -1,0 +1,11 @@
+{
+  "id": "split_bill",
+  "description": "split_bill() drops the remainder: three people splitting 1000 cents pay 333 each and one cent is lost.",
+  "fix": [
+    {
+      "file": "bills.py",
+      "old": "    share = total // people\n    return [share] * people\n",
+      "new": "    share, extra = divmod(total, people)\n    return [share + 1] * extra + [share] * (people - extra)\n"
+    }
+  ]
+}

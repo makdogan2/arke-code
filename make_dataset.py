@@ -1,8 +1,11 @@
 """Turn Arke Code's own good work into fine-tuning data (Phase 5).
 
 Sources:
-  - results/agent_*.json  : agent eval runs; only tasks that were solved
-                            (visible + hidden tests passed, tests untouched)
+  - results/agent_*.json  : agent runs; only tasks that were solved (visible + hidden
+                            tests passed, tests untouched), and only the practice tasks
+                            of evals/agent_train_tasks/ (python agent_eval.py --train).
+                            Runs of the scored tasks in evals/agent_tasks/ are left out:
+                            a model trained on them would be graded on answers it has seen.
   - logs/*.jsonl          : assistant.py conversations you marked with /good
 
 Output: data/sft.jsonl, one chat example per line in the format most trainers
@@ -31,6 +34,7 @@ from tools import TOOL_SPECS
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "data" / "sft.jsonl"
+TRAIN_TASKS = ROOT / "evals" / "agent_train_tasks"
 
 # Leftovers of the chat template that sometimes leak into plain text replies.
 ARTIFACTS = re.compile(r"</?tool_call>|<\|im_(start|end)\|>")
@@ -78,27 +82,42 @@ def valid(messages):
     return True
 
 
+def train_task_ids():
+    """Ids of the practice tasks, the only agent tasks whose runs may be trained on."""
+    return {json.loads(p.read_text(encoding="utf-8"))["id"]
+            for p in TRAIN_TASKS.glob("*/task.json")}
+
+
 def from_agent_runs():
-    examples = []
+    """(solved runs of practice tasks, number of solved runs left out as not practice)."""
+    allowed = train_task_ids()
+    examples, left_out = [], 0
     for path in sorted((ROOT / "results").glob("agent_*.json")):
         for rec in json.loads(path.read_text(encoding="utf-8")):
-            if rec.get("solved"):
-                msgs = [clean_message(m) for m in rec["messages"]]
-                examples.append((f"agent:{rec['id']}", msgs))
-    return examples
+            if not rec.get("solved"):
+                continue
+            if rec["id"] not in allowed:
+                left_out += 1
+                continue
+            msgs = [clean_message(m) for m in rec["messages"]]
+            examples.append((f"agent:{rec['id']}", msgs))
+    return examples, left_out
 
 
 def from_logs(with_context=False):
     records, ratings = {}, {}
     for path in sorted((ROOT / "logs").glob("*.jsonl")):
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            item = json.loads(line)
-            if "rate" in item:
-                ratings[item["rate"]] = item["rating"]  # the last rating wins
-            elif "id" in item:
-                records[item["id"]] = item
+        # Read line by line: str.splitlines() would also split at U+2028, U+2029 and U+0085,
+        # which a logged answer can contain, and half a line is not valid JSON.
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                if "rate" in item:
+                    ratings[item["rate"]] = item["rating"]  # the last rating wins
+                elif "id" in item:
+                    records[item["id"]] = item
     examples = []
     for log_id, rating in ratings.items():
         if rating == "good" and log_id in records:
@@ -120,7 +139,7 @@ def main():
     args = ap.parse_args()
 
     system = system_prompt()
-    agent = from_agent_runs()
+    agent, left_out = from_agent_runs()
     chats, n_logged, n_bad = from_logs(args.with_context)
 
     seen, rows, skipped = set(), [], 0
@@ -142,7 +161,8 @@ def main():
 
     n_agent = sum(r["source"].startswith("agent:") for r in rows)
     calls = sum(len(m.get("tool_calls", [])) for r in rows for m in r["messages"])
-    print(f"Agent eval runs : {len(agent)} solved trajectories")
+    print(f"Agent runs      : {len(agent)} solved trajectories of practice tasks, "
+          f"{left_out} of scored tasks left out")
     print(f"Chat logs       : {n_logged} logged exchanges, {len(chats)} marked /good, {n_bad} marked /bad")
     print(f"Written         : {len(rows)} examples ({n_agent} agent, {len(rows) - n_agent} chat), "
           f"{calls} tool calls, {skipped} skipped as malformed, duplicates removed")

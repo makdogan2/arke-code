@@ -1,0 +1,43 @@
+# Runs the checks on GitHub at every push and pull request.
+# None of them needs a model, a GPU or Ollama: the tests work on made-up files in temp folders,
+# and the two --check commands only prove that the eval tasks themselves are sound.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read                      # the job only reads the repository
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false                # one system failing does not hide the other's result
+      matrix:
+        # Windows is where the assistant runs; a rented GPU for training would be Linux
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip                  # keeps the downloaded packages between runs
+
+      - name: Install requirements.txt
+        run: python -m pip install -r requirements.txt
+
+      - name: Run the tests
+        run: python -m unittest test_rounds test_dataset test_agent_eval
+
+      # Every reference solution passes its own tests and every planted bug is caught
+      - name: Check the eval set
+        run: python eval.py --check
+
+      # Every agent task, scored or practice, fails as shipped and passes with its reference
+      # fix, and no practice task has the id of a scored one
+      - name: Check the agent eval tasks
+        run: python agent_eval.py --check

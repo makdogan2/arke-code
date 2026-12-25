@@ -10,10 +10,16 @@ task counts as solved only if:
   2. hidden tests it never saw also pass (so the fix is real, not test-shaped),
   3. it did not edit or delete the test files it was given (adding files is fine).
 
+There are two sets of tasks, and they never mix:
+  evals/agent_tasks/        the score. Nothing is ever trained on these.
+  evals/agent_train_tasks/  practice. make_dataset.py turns solved runs of these into
+                            training data; they are not part of any score.
+
 Usage:
     python agent_eval.py --check              # prove every task is broken and fixable
     python agent_eval.py                      # run all tasks on arke-code
     python agent_eval.py --only median slugify --tag prompt-v2
+    python agent_eval.py --train              # run the practice tasks to collect training data
 """
 
 import argparse
@@ -34,7 +40,8 @@ from engine import Agent, OllamaError
 from tools import Workspace
 
 ROOT = Path(__file__).parent
-TASKS_DIR = ROOT / "evals" / "agent_tasks"
+TASKS_DIR = ROOT / "evals" / "agent_tasks"              # the score
+TRAIN_TASKS_DIR = ROOT / "evals" / "agent_train_tasks"  # practice, for training data
 RESULTS = ROOT / "results"
 OLLAMA_URL = "http://localhost:11434"
 TASK_TIMEOUT = 600  # seconds of wall clock per task
@@ -46,9 +53,9 @@ INSTRUCTION = ("The tests in this project are failing. Find the bug and fix it. 
 
 # ---------------------------------------------------------------------- tasks
 
-def load_tasks(only=None):
+def load_tasks(only=None, folder=TASKS_DIR):
     tasks = []
-    for d in sorted(TASKS_DIR.iterdir()):
+    for d in sorted(folder.iterdir()) if folder.is_dir() else []:
         meta = d / "task.json"
         if meta.exists() and (not only or d.name in only):
             tasks.append({**json.loads(meta.read_text(encoding="utf-8")), "dir": d})
@@ -118,11 +125,16 @@ def run_agent(model, folder, num_ctx, instruction=INSTRUCTION):
 def check():
     """Every task must be broken as shipped (its visible tests fail, unless the task says they
     pass and only the hidden tests catch the bug; the hidden tests always fail) and must pass
-    visible and hidden tests with its reference fix."""
+    visible and hidden tests with its reference fix. No task may be both scored and trained on."""
     bad = 0
-    tasks = load_tasks()
+    eval_tasks = load_tasks()
+    tasks = eval_tasks + load_tasks(folder=TRAIN_TASKS_DIR)
+    scored = {task["id"] for task in eval_tasks}
     for task in tasks:
         problems = []
+        practice = task["dir"].parent == TRAIN_TASKS_DIR
+        if practice and task["id"] in scored:
+            problems.append("same id as a scored task!")
         with tempfile.TemporaryDirectory() as tmp:
             copy_project(task, tmp)
             visible_ok, _ = run_unittest(tmp)
@@ -144,14 +156,16 @@ def check():
             if not fixed:
                 problems.append(why)
         bad += bool(problems)
-        print(f"  {'FAIL' if problems else 'ok  '} {task['id']:<16} {'; '.join(problems)}")
-    print(f"\n{len(tasks) - bad}/{len(tasks)} tasks are sound.")
+        print(f"  {'FAIL' if problems else 'ok  '} {'train' if practice else 'eval '} "
+              f"{task['id']:<16} {'; '.join(problems)}")
+    print(f"\n{len(tasks) - bad}/{len(tasks)} tasks are sound "
+          f"({len(eval_tasks)} scored, {len(tasks) - len(eval_tasks)} for training).")
     return bad == 0
 
 
-def evaluate(model, only, num_ctx, tag):
-    tasks = load_tasks(only)
-    print(f"Agent eval: {model} on {len(tasks)} tasks\n")
+def evaluate(model, only, num_ctx, tag, train=False):
+    tasks = load_tasks(only, TRAIN_TASKS_DIR if train else TASKS_DIR)
+    print(f"{'Practice tasks' if train else 'Agent eval'}: {model} on {len(tasks)} tasks\n")
     records = []
     for n, task in enumerate(tasks, 1):
         t0 = time.time()
@@ -175,8 +189,13 @@ def evaluate(model, only, num_ctx, tag):
     RESULTS.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     safe = label.replace(":", "_").replace("/", "_").replace("@", "_")
-    (RESULTS / f"agent_{safe}_{stamp}.json").write_text(
+    name = f"agent_{'train_' if train else ''}{safe}_{stamp}.json"
+    (RESULTS / name).write_text(
         json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+    if train:
+        # Practice runs are training data, not a score: they stay out of agent_scores.csv.
+        print(f"Saved results/{name} (not a score; make_dataset.py reads it)")
+        return
     scores = RESULTS / "agent_scores.csv"
     new = not scores.exists()
     with scores.open("a", newline="", encoding="utf-8") as f:
@@ -184,7 +203,7 @@ def evaluate(model, only, num_ctx, tag):
         if new:
             w.writerow(["date", "model", "solved", "total", "avg_tool_calls"])
         w.writerow([stamp, label, solved, len(records), f"{avg_calls:.1f}"])
-    print(f"Saved results/agent_{safe}_{stamp}.json and appended to results/agent_scores.csv")
+    print(f"Saved results/{name} and appended to results/agent_scores.csv")
 
 
 def main():
@@ -194,6 +213,9 @@ def main():
     ap.add_argument("--num-ctx", type=int, default=16384)
     ap.add_argument("--tag", default="")
     ap.add_argument("--check", action="store_true", help="validate the tasks, no model needed")
+    ap.add_argument("--train", action="store_true",
+                    help="run the practice tasks (evals/agent_train_tasks) to collect training "
+                         "data; nothing is added to agent_scores.csv")
     args = ap.parse_args()
     if args.check:
         sys.exit(0 if check() else 1)
@@ -201,7 +223,7 @@ def main():
         requests.get(f"{OLLAMA_URL}/api/tags", timeout=5)
     except requests.exceptions.RequestException:
         sys.exit("Ollama is not running. Open the Ollama app and try again.")
-    evaluate(args.model, args.only, args.num_ctx, args.tag)
+    evaluate(args.model, args.only, args.num_ctx, args.tag, args.train)
 
 
 if __name__ == "__main__":

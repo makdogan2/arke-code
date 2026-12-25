@@ -1,0 +1,11 @@
+{
+  "id": "undo_buffer",
+  "description": "delete() saves the text for undo after changing it, so undoing a delete brings back the text without the deleted part.",
+  "fix": [
+    {
+      "file": "editor.py",
+      "old": "        self.text = self.text[:start] + self.text[end:]\n        self._history.append(self.text)\n",
+      "new": "        self._history.append(self.text)\n        self.text = self.text[:start] + self.text[end:]\n"
+    }
+  ]
+}

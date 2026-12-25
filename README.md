@@ -107,7 +107,17 @@ pass, and the test files are unchanged, so test-shaped hacks and edited tests sc
 ```
 python agent_eval.py --check   # every task fails as shipped and passes with its reference fix
 python agent_eval.py           # run all tasks; appends to results/agent_scores.csv
+python agent_eval.py --train   # run the practice tasks to collect training data (not a score)
 ```
+
+There are two sets of tasks and they never mix. The 23 tasks in `evals/agent_tasks/` are the
+score: nothing is trained on them. The 12 tasks in `evals/agent_train_tasks/` (unit conversion,
+a cart discount, CSV quoting, shipping tiers, word wrap, password rules, hex colours, splitting
+a bill, undo, a leaderboard, order totals, file names) are practice: `make_dataset.py` turns
+solved runs of these, and only these, into training data. Without the split a fine-tuned model
+would be graded on bug fixes it had been trained on. The practice tasks also stay clear of the
+custom suite's topics. `--check` covers both sets and fails if a practice task has the id of a
+scored one.
 
 ## Project memory (Phase 3)
 
@@ -138,10 +148,32 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
 
 - `assistant.py` logs every exchange to `logs/` (local only, gitignored; `--no-log` turns it off).
   Type `/good` or `/bad` after an answer to rate it.
-- `make_dataset.py` turns solved agent-eval runs (hidden tests passed, tests untouched) and
+- `make_dataset.py` turns solved runs of the practice tasks (`agent_eval.py --train`; hidden
+  tests passed, tests untouched; runs of the scored tasks are left out and counted) and
   `/good`-rated chats into `data/sft.jsonl`, in the chat + tool-call format used by Unsloth and
   TRL, with the Modelfile's system prompt in front. Only the rated turn of a chat is kept, so
   unrated answers earlier in the same conversation are not learned from.
+
+### Training rounds
+
+```
+python train_round.py --base unsloth/Qwen2.5-Coder-14B-Instruct --dry-run   # check, train nothing
+python train_round.py --base unsloth/Qwen2.5-Coder-14B-Instruct             # train the next round
+python round_history.py                                                     # rounds and their scores
+python -m unittest test_rounds                                              # no GPU needed
+```
+
+- `train_round.py` trains one QLoRA adapter on `data/sft.jsonl` with
+  [Unsloth](https://github.com/unslothai/unsloth) and writes `rounds/round-NNN/adapter/`
+  (gitignored) and `rounds/round-NNN/round.json`: base model, a fingerprint of the data, the
+  settings and the final training loss. Only the assistant's turns are learned from. An example
+  longer than `--max-seq-len` stops the run instead of being cut short. `--base` has no default:
+  where to train (a 30B model in the cloud or a 14B model locally) is still open.
+- `round_history.py` puts every round next to its `eval.py` and `agent_eval.py` scores, with the
+  untrained model in the first row. It only shows the numbers; it does not decide what is kept.
+- **Not done yet:** the training step has not run on a GPU (its tests use stand-ins for the
+  libraries), and turning an adapter into an Ollama model (GGUF export, `ollama create`) is not
+  automated. Round N is scored under the model name `arke-code-rNNN`.
 
 ## Project structure
 
@@ -156,7 +188,14 @@ Arke Code collects its own fine-tuning data instead of borrowing a generic datas
 | `examples/buggy_stats/` | Small project with a planted bug, for trying the agent |
 | `eval.py`, `evals/` | Evaluation harness, custom tasks and cached HumanEval data |
 | `agent_eval.py`, `evals/agent_tasks/` | End-to-end bug-fixing eval with hidden tests |
+| `evals/agent_train_tasks/` | 12 practice bug-fixing tasks, the only agent runs that become training data |
 | `make_dataset.py` | Builds fine-tuning data from solved agent runs and `/good` chats |
+| `train_round.py` | One training round: QLoRA adapter and a round record in `rounds/` |
+| `round_history.py` | Table of training rounds next to their eval scores |
+| `test_rounds.py` | Tests for the two round scripts (no GPU, no Ollama) |
+| `test_dataset.py` | Tests for `make_dataset.py` on made-up logs and agent runs |
+| `test_agent_eval.py` | Tests that scored and practice tasks stay apart, with a stand-in for Ollama |
+| `.github/workflows/tests.yml` | Runs the tests and both `--check` commands at every push (Windows and Linux) |
 | `rag.py`, `embed_demo.py` | Code search by meaning: chunking by function, embeddings, cosine similarity |
 | `Modelfile` | Base model, system prompt and parameters |
 | `training_data.py`, `training_data.json` | Small hand-written dataset from early experiments |

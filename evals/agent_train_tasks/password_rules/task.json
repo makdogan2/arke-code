@@ -1,0 +1,11 @@
+{
+  "id": "password_rules",
+  "description": "is_strong_password() joins its three checks with 'or ... and', so a password with only lowercase letters counts as strong.",
+  "fix": [
+    {
+      "file": "validators.py",
+      "old": "    return has_lower or has_upper and has_digit\n",
+      "new": "    return has_lower and has_upper and has_digit\n"
+    }
+  ]
+}
