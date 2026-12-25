@@ -1,0 +1,11 @@
+date,model,suite,passed,total,percent,tok_per_s
+20261008-1420,arke-code,custom,18,22,81.8,79
+20261008-1429,arke-code,custom,18,22,81.8,90
+20261008-1435,arke-code@prompt-v1,humaneval,40,40,100.0,86
+20261008-1439,arke-code@prompt-v2,all,59,62,95.2,80
+20261008-1449,arke-code@prompt-v1,humaneval,40,40,100.0,90
+20261008-1454,arke-code@prompt-v2,all,58,62,93.5,90
+20261008-1457,arke-code@prompt-v1-fixed,custom,20,22,90.9,90
+20261008-1458,arke-code@prompt-v2-fixed,custom,20,22,90.9,90
+20261008-1511,arke-code@v0.1,humaneval,149,164,90.9,90
+20261015-1850,arke-code@prompt-v3,custom,20,22,90.9,65

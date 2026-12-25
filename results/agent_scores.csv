@@ -1,0 +1,7 @@
+date,model,solved,total,avg_tool_calls
+20261014-0833,arke-code,5,6,6.0
+20261015-1853,arke-code@prompt-v3,6,6,5.3
+20261016-1956,arke-code@engine,6,6,5.3
+20261016-2002,arke-code@engine-16,16,16,5.5
+20261016-2024,arke-code@engine-hard,4,7,6.0
+20261016-2036,arke-code@engine-23,19,23,4.9
